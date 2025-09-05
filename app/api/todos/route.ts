@@ -60,14 +60,13 @@ export async function DELETE(request: NextRequest){
 export async function PUT(request: NextRequest){
 
    const {id, editedText} = await request.json();
-   console.log("gotted from the backend",id, editedText)
+
    try{
    const response = await TodoModelNext.findByIdAndUpdate(
        id,
-      {todoItem: editedText},
+      {todoItem: editedText}, 
       {new: true, runValidators: true}
    )
-   console.log("response",response);
    if(!response){
       return NextResponse.json("id or todo not found")
    }

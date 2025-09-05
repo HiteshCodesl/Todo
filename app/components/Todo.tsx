@@ -2,14 +2,16 @@
 import { Pencil, Trash2 } from "lucide-react"
 import { TodoListInterface } from "./TodoList"
 import axios from "axios"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 
 interface TodoUIProp {
   Todo: TodoListInterface[]
   onNoteDelete: (id: string) => void
   onEditNote: (data: TodoListInterface) => void;
+  isSearched: TodoListInterface[];
 }
 
 interface EditTodoProp {
@@ -17,12 +19,14 @@ interface EditTodoProp {
   todoItem: string
 }
 
-export function TodoUI({ Todo, onNoteDelete, onEditNote }: TodoUIProp) {
+export function TodoUI({ Todo, onNoteDelete, onEditNote, isSearched }: TodoUIProp) {
 
   const [currText, setCurrText] = useState('');
   const [isChanging, setIsChanging] = useState(false);
   const [editedText, setEditedText] = useState('');
   const [editingTodoId, setEditingTodoId] = useState('');
+  const [isCompleted, setIsCompleted] = useState<boolean>(false);
+  const [currentCheckId, setCurrentCheckId] = useState('');
 
   const handleClickDelete = async ({ id }: { id: string }) => {
     console.log("id before senfing axios req", id);
@@ -43,7 +47,6 @@ export function TodoUI({ Todo, onNoteDelete, onEditNote }: TodoUIProp) {
     }  
     
     const EditRequest = async({id}: {id: string}) => {           
-
       const response = await axios.put('/api/todos', {id, editedText});
      if(response){
       setIsChanging(false);
@@ -54,20 +57,46 @@ export function TodoUI({ Todo, onNoteDelete, onEditNote }: TodoUIProp) {
      }
   }
 
-  return (
-    <div className="mt-10 ">
-      {Todo.map((todos: TodoListInterface) => (
+  const onChecked = async({id}: {id: string}) =>{
+     const completed = !isCompleted;
+     console.log("updatedState",completed); 
+     setCurrentCheckId(id);
+     setIsCompleted(completed);
+     const response = await axios.put(`/api/todos/${id}`, {completed})
+     if(response){
+     console.log(response);
+  }
 
+      (Todo.filter(value => value._id === id && setIsCompleted(completed)))
+    }
+
+     return (
+   <div className="mt-10 ">
+
+       {(isSearched.length > 0 ? isSearched :  Todo).map((todos: TodoListInterface) => (
+         
         <div  
         key={todos._id} 
-        className="flex justify-between font-semibold border mt-4 p-2 items-center shadow-xl gap-4">
+       
+        className="flex justify-between font-semibold border mt-4 p-2 items-center shadow-xl gap-4 px-5">
+
         {todos._id === editingTodoId && isChanging ?
         <Input value={editedText} 
         className="my-3 py-2"
-        onChange={(e) => setEditedText(e.target.value)}  placeholder={currText}/>
+        onChange={(e) => setEditedText(e.target.value)}  placeholder={currText} />
          : 
-        <p className="text-lg flex font-semibold  mt-2 p-4">{todos.todoItem}
-        </p> 
+      <div className="flex items-center">
+        
+        <Checkbox checked={currentCheckId === todos._id && isCompleted}
+        
+        onClick={() =>{ 
+          onChecked({id : todos._id})
+          }} 
+          className="size-6 mt-2 border-slate-950" /> 
+       
+        <p className="text-lg flex font-semibold  mt-2 p-4">{todos.todoItem}</p> 
+      </div> 
+        
         }
 
        {todos._id === editingTodoId && isChanging ?  
